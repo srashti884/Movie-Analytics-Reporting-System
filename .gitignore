@@ -1,0 +1,15 @@
+-- Operating system & editor noise
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Local Snowflake / AWS secrets (never commit credentials!)
+.env
+*.pem
+config.local.json
+snowflake_credentials.json
+
+# Power BI temporary/backup files
+*.pbix.bak
+~$*

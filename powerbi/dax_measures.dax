@@ -1,0 +1,88 @@
+// ============================================================================
+// Movie Analytics & Reporting System — Power BI DAX Measures
+// Model: ANALYTICS Star Schema (DIM_MOVIE [SCD2], DIM_GENRE, FACT_MOVIES)
+// Note: All averages use AVERAGE/AVERAGEX directly (avoiding Sum-of-Avg errors)
+// ============================================================================
+
+// --- Core Volume KPIs ---
+Total Movies =
+DISTINCTCOUNT ( FACT_MOVIES[movie_sk] )
+
+High-Rated Movies (8.0+) =
+CALCULATE (
+    DISTINCTCOUNT ( DIM_MOVIE[movie_id] ),
+    DIM_MOVIE[vote_avg] >= 8.0,
+    DIM_MOVIE[is_current] = TRUE ()
+)
+
+% High-Rated Movies =
+DIVIDE ( [High-Rated Movies (8.0+)], [Total Movies], 0 )
+
+// --- Financial KPIs ---
+Total Budget (USD) =
+SUM ( FACT_MOVIES[budget_usd] )
+
+Total Revenue (USD) =
+SUM ( FACT_MOVIES[revenue_usd] )
+
+Total Profit (USD) =
+SUM ( FACT_MOVIES[profit_usd] )
+
+Avg Budget (M USD) =
+DIVIDE ( AVERAGE ( FACT_MOVIES[budget_usd] ), 1000000, 0 )
+
+Avg Revenue (M USD) =
+DIVIDE ( AVERAGE ( FACT_MOVIES[revenue_usd] ), 1000000, 0 )
+
+Avg Profit (M USD) =
+DIVIDE ( AVERAGE ( FACT_MOVIES[profit_usd] ), 1000000, 0 )
+
+Portfolio ROI % =
+DIVIDE ( [Total Revenue (USD)] - [Total Budget (USD)], [Total Budget (USD)], 0 )
+
+Profitable Movies =
+CALCULATE (
+    DISTINCTCOUNT ( FACT_MOVIES[movie_sk] ),
+    FACT_MOVIES[profit_usd] > 0
+)
+
+Profitability Rate % =
+DIVIDE ( [Profitable Movies], [Total Movies], 0 )
+
+// --- Ratings & Popularity KPIs (Active SCD Type 2 Records Only) ---
+Avg Vote Score =
+CALCULATE (
+    AVERAGE ( DIM_MOVIE[vote_avg] ),
+    DIM_MOVIE[is_current] = TRUE ()
+)
+
+Avg Popularity =
+CALCULATE (
+    AVERAGE ( DIM_MOVIE[popularity] ),
+    DIM_MOVIE[is_current] = TRUE ()
+)
+
+Avg Vote Count =
+AVERAGE ( FACT_MOVIES[vote_count] )
+
+Total Vote Count =
+SUM ( FACT_MOVIES[vote_count] )
+
+// --- Dynamic Ranking & Top Genre Measures ---
+Top Genre by Revenue =
+VAR TopTable =
+    TOPN (
+        1,
+        ALLSELECTED ( DIM_GENRE[genre_name] ),
+        [Total Revenue (USD)],
+        DESC
+    )
+RETURN
+    MAXX ( TopTable, DIM_GENRE[genre_name] )
+
+Revenue Share % =
+DIVIDE (
+    [Total Revenue (USD)],
+    CALCULATE ( [Total Revenue (USD)], ALLSELECTED ( DIM_GENRE[genre_name] ) ),
+    0
+)
